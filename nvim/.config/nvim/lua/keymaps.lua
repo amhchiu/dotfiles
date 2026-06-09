@@ -24,20 +24,20 @@ if not vim.g.vscode then
   local opts = { noremap = true, silent = true }
 
   -- diagnostics
-  vim.keymap.set('n', 'gl', vim.diagnostic.open_float, { desc = 'Diag: Open float' })
-  vim.keymap.set('n', '[d', vim.diagnostic.goto_prev, { desc = 'Diag: Prev' })
-  vim.keymap.set('n', ']d', vim.diagnostic.goto_next, { desc = 'Diag: Next' })
+  map('n', 'gl', vim.diagnostic.open_float, { silent = true, desc = 'Diag: Open float' })
+  map('n', '[d', function() vim.diagnostic.jump({count = -1, float = true}) end, { silent = true, desc = 'Diag: Prev' })
+  map('n', ']d', function() vim.diagnostic.jump({count = 1, float = true}) end, { silent = true, desc = 'Diag: Next' })
 
   -- fzf-lua: File searching
-  map('n', '<leader>ff', '<cmd>lua require("fzf-lua").files()<CR>', opts)
-  map('n', '<leader>fg', '<cmd>lua require("fzf-lua").live_grep()<CR>', opts)
-  map('n', '<leader>fb', '<cmd>lua require("fzf-lua").buffers()<CR>', opts)
-  map('n', '<leader>fl', '<cmd>lua require("fzf-lua").blines()<CR>', opts)
+  map('n', '<leader>ff', function() require("fzf-lua").files() end, { silent = true, desc = 'Find files' })
+  map('n', '<leader>fg', function() require("fzf-lua").live_grep() end, { silent = true, desc = 'Live grep' })
+  map('n', '<leader>fb', function() require("fzf-lua").buffers() end, { silent = true, desc = 'Buffers' })
+  map('n', '<leader>fl', function() require("fzf-lua").blines() end, { silent = true, desc = 'Buffer lines' })
 
   -- List and fuzzy find diagnostics in the current document (buffer)
   map('n', '<leader>fd', function()
     require('fzf-lua').diagnostics_document()
-  end, { desc = 'Diag: Document (fzf)' })
+  end, { silent = true, desc = 'Diag: Document (fzf)' })
 
   -- formatter
   map({ "n", "v" }, "<leader>mp", function()
@@ -46,5 +46,5 @@ if not vim.g.vscode then
       async = false,
       timeout_ms = 500,
     })
-  end, { desc = "Format file or range (in visual mode)" })
+  end, { silent = true, desc = "Format file or range (in visual mode)" })
 end

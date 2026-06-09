@@ -1,32 +1,20 @@
 return {
   {
     "nvim-treesitter/nvim-treesitter",
-    version = "*",
+    branch = "main", -- FIXED: Changed from 'version' to 'branch'
     build = ":TSUpdate",
     config = function()
-      require("nvim-treesitter.configs").setup({
-        ensure_installed = {
-          "lua",
-          "vim",
-          "vimdoc",
-          "javascript",
-          "typescript",
-          "tsx",
-          "html",
-          "css",
-          "json",
-          "markdown",
-          "markdown_inline", -- For highlighting code blocks in markdown
-        },
-        sync_install = false,
-        auto_install = false,
-        highlight = {
-          enable = true,
-        },
-        indent = {
-          enable = true,
-        },
+      -- Modern Neovim 0.12+ way to automatically enable Treesitter 
+      -- for highlighting and indentation on file load
+      vim.api.nvim_create_autocmd("FileType", {
+        callback = function()
+          pcall(vim.treesitter.start)
+        end,
       })
+
+      -- Optional: Neovim 0.12 natively enables basic indentation, 
+      -- but you can force expr-based tree-sitter indenting globally like this:
+      vim.o.indentexpr = "v:lua.vim.treesitter.indent()"
     end,
   },
 }
