@@ -38,6 +38,9 @@ if not vim.g.vscode then
   map('n', '<leader>fd', function()
     require('fzf-lua').diagnostics_document()
   end, { silent = true, desc = 'Diag: Document (fzf)' })
+  
+  -- Maps 'leader + ca' to open the available code actions / autofixes
+  map('n', '<leader>ca', vim.lsp.buf.code_action, { desc = "LSP Code Action" })
 
   -- formatter
   map({ "n", "v" }, "<leader>mp", function()
