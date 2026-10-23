@@ -1,0 +1,154 @@
+#!/usr/bin/env bash
+# herdr-voice-async — toggle voice dictation for the focused Herdr pane.
+# Bound as a detached custom command ([[keys.command]] type = "shell").
+#
+# First press:  starts recording; a live status (animated mic bars + timer)
+#               appears in the sidebar row of the target agent via the pane
+#               metadata token "voice".
+# Second press: stops recording, transcribes with whisper.cpp, then types
+#               the transcript into the target pane (NOT submitted).
+# A press during transcription is ignored.
+#
+# State: /tmp/herdr_voice_lock/   Log: /tmp/herdr_voice.log
+
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+
+LOG=/tmp/herdr_voice.log
+LOCKDIR=/tmp/herdr_voice_lock
+MODEL="$HOME/.local/share/whisper-models/ggml-large-v3-turbo-q5_0.bin"
+HERDR="${HERDR_BIN_PATH:-herdr}"
+SOURCE="custom:herdr-voice"
+
+log() { printf '%s %s\n' "$(date '+%H:%M:%S')" "$*" >> "$LOG" 2>/dev/null; }
+
+set_token() {  # $1 = value, $2 = ttl ms (default 2000)
+  "$HERDR" pane report-metadata "$TARGET_PANE" --source "$SOURCE" \
+    --token "voice=$1" --ttl-ms "${2:-2000}" >/dev/null 2>&1
+}
+
+# ---------- Toggle: stop or ignore if a run is already active ----------
+if ! mkdir "$LOCKDIR" 2>/dev/null; then
+  OWNER_PID=$(cat "$LOCKDIR/pid" 2>/dev/null)
+  OWNER_PHASE=$(cat "$LOCKDIR/phase" 2>/dev/null)
+  if [ -n "$OWNER_PID" ] && kill -0 "$OWNER_PID" 2>/dev/null; then
+    if [ "$OWNER_PHASE" = "recording" ]; then
+      log "toggle: stop requested (pid $OWNER_PID)"
+      kill -TERM "$OWNER_PID" 2>/dev/null
+    else
+      log "toggle: ignored (phase=${OWNER_PHASE:-unknown})"
+    fi
+    exit 0
+  fi
+  # stale lock from a dead run — take over
+  rm -rf "$LOCKDIR"
+  mkdir "$LOCKDIR" 2>/dev/null || exit 0
+fi
+
+echo $$ > "$LOCKDIR/pid"
+echo recording > "$LOCKDIR/phase"
+
+# ---------- Start recording ----------
+TARGET_PANE="$HERDR_ACTIVE_PANE_ID"
+if [ -z "$TARGET_PANE" ]; then
+  log "error: HERDR_ACTIVE_PANE_ID not set"
+  rm -rf "$LOCKDIR"
+  exit 1
+fi
+
+STOP=0
+trap 'STOP=1' TERM INT
+
+AUDIO_FILE="/tmp/herdr_voice_$$.wav"
+OUT_FILE="/tmp/herdr_voice_$$.txt"
+
+cleanup() {
+  "$HERDR" pane report-metadata "$TARGET_PANE" --source "$SOURCE" \
+    --clear-token voice >/dev/null 2>&1
+  rm -rf "$LOCKDIR"
+  rm -f "$AUDIO_FILE" "$OUT_FILE"
+}
+trap cleanup EXIT
+
+if [ ! -f "$MODEL" ]; then
+  log "error: model not found at $MODEL"
+  set_token "✗ Model missing" 4000
+  afplay /System/Library/Sounds/Basso.aiff 2>/dev/null
+  exit 1
+fi
+
+log "run $$ recording for pane $TARGET_PANE"
+
+rec -q -r 16000 -c 1 -b 16 "$AUDIO_FILE" &
+REC_PID=$!
+
+FRAMES=("▁▂▄" "▂▄▆" "▄▆▃" "▆▃▅" "▃▅▂" "▅▂▄")
+START=$SECONDS
+i=0
+while [ "$STOP" -eq 0 ]; do
+  secs=$((SECONDS - START))
+  set_token "🎙️ ${FRAMES[$((i % 6))]} $(printf '%d:%02d' $((secs / 60)) $((secs % 60)))"
+  sleep 0.15
+  i=$((i + 1))
+done
+
+# ---------- Stop, transcribe, deliver ----------
+kill -INT "$REC_PID" 2>/dev/null
+wait "$REC_PID" 2>/dev/null
+echo transcribing > "$LOCKDIR/phase"
+log "run $$ recorded $(wc -c < "$AUDIO_FILE" 2>/dev/null | tr -d ' ') bytes"
+
+if [ -s "$AUDIO_FILE" ]; then
+  whisper-cli \
+    -m "$MODEL" \
+    -f "$AUDIO_FILE" \
+    --no-timestamps \
+    --no-prints \
+    --prompt "Software engineering command for OpenCode or Claude Code. Terms: TypeScript, Python, Rust, async, camelCase, snake_case, git, refactor, endpoint, middleware." \
+    > "$OUT_FILE" 2>>"$LOG" &
+  WHISPER_PID=$!
+
+  SPIN=("⠋" "⠙" "⠹" "⠸" "⠼" "⠴" "⠦" "⠧" "⠇" "⠏")
+  i=0
+  while kill -0 "$WHISPER_PID" 2>/dev/null; do
+    set_token "${SPIN[$((i % 10))]} Transcribing…"
+    sleep 0.15
+    i=$((i + 1))
+  done
+  wait "$WHISPER_PID" 2>/dev/null
+
+  TRANSCRIPT=$(tr '\n' ' ' < "$OUT_FILE" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+  rm -f "$AUDIO_FILE" "$OUT_FILE"
+
+  # Whisper annotates non-speech as [BLANK_AUDIO], (silence), *sad music*, etc.
+  NONSPEECH=0
+  case "$TRANSCRIPT" in
+    \[*\]|\(*\)|\**\*) NONSPEECH=1 ;;
+  esac
+
+  if [ -n "$TRANSCRIPT" ] && [ "$NONSPEECH" -eq 0 ]; then
+    if "$HERDR" pane send-text "$TARGET_PANE" "$TRANSCRIPT" 2>>"$LOG"; then
+      log "run $$ typed [$TRANSCRIPT] (not submitted)"
+      set_token "✓ Typed" 3000
+      afplay /System/Library/Sounds/Tink.aiff 2>/dev/null
+      sleep 0.8
+    else
+      log "run $$ type failed rc=$?"
+      set_token "✗ Send failed" 4000
+      afplay /System/Library/Sounds/Basso.aiff 2>/dev/null
+      sleep 1
+    fi
+  else
+    log "run $$ empty transcript"
+    set_token "✗ Nothing heard" 4000
+    afplay /System/Library/Sounds/Basso.aiff 2>/dev/null
+    sleep 1
+  fi
+else
+  log "run $$ no audio captured"
+  set_token "✗ No audio" 4000
+  afplay /System/Library/Sounds/Basso.aiff 2>/dev/null
+  sleep 1
+fi
+
+log "run $$ done"
+exit 0
