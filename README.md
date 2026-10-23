@@ -42,7 +42,8 @@ The `herdr` package contains:
 Voice dictation also needs `sox`, `whisper.cpp` (both in the Brewfile), macOS
 `afplay`, and the Whisper model at
 `~/.local/share/whisper-models/ggml-large-v3-turbo-q5_0.bin`. The model is not
-versioned.
+versioned. While active, the status appears as an extra row under the current
+workspace in the Spaces sidebar and disappears when dictation ends.
 
 Notes:
 - mkdir -p ~/.config matters on a truly fresh machine. Without it, stow nvim can make ~/.config itself a symlink to the nvim package, which complicates adding herdr later.

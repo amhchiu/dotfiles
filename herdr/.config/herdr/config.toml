@@ -1,19 +1,24 @@
 onboarding = false
 
 # Voice dictation toggle: prefix+space starts recording (no popup); the
-# target agent's sidebar row shows a live animated status. Press
+# active workspace's Spaces-sidebar row shows a live animated status. Press
 # prefix+space again to stop, transcribe locally, and type the transcript
 # into the pane (not submitted — review and press Enter yourself).
 [[keys.command]]
 key = "prefix+space"
 type = "shell"
 command = "~/.local/bin/herdr-voice-async"
-description = "Toggle Voice Dictation to OpenCode"
+description = "Toggle Voice Dictation"
 
-# Extra sidebar row showing the voice status token ("voice") reported by
-# the dictation script. Only affects OpenCode agent rows.
-[ui.sidebar.agents.rows_by_agent]
-opencode = [["state_icon", "machine", "workspace", "tab"], ["agent"], ["$voice"]]
+# Extra Spaces-sidebar row showing the voice status token ("voice") reported
+# by the dictation script. It collapses when no token is set, so it appears
+# only under the workspace where dictation is active.
+[ui.sidebar.spaces]
+rows = [
+  ["state_icon", "workspace"],
+  ["branch", "git_status"],
+  ["$voice"],
+]
 
 [keys]
 last_pane = "prefix+;"

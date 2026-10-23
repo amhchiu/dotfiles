@@ -3,8 +3,8 @@
 # Bound as a detached custom command ([[keys.command]] type = "shell").
 #
 # First press:  starts recording; a live status (animated mic bars + timer)
-#               appears in the sidebar row of the target agent via the pane
-#               metadata token "voice".
+#               appears below the active workspace in the Spaces sidebar via
+#               the workspace metadata token "voice".
 # Second press: stops recording, transcribes with whisper.cpp, then types
 #               the transcript into the target pane (NOT submitted).
 # A press during transcription is ignored.
@@ -22,7 +22,7 @@ SOURCE="custom:herdr-voice"
 log() { printf '%s %s\n' "$(date '+%H:%M:%S')" "$*" >> "$LOG" 2>/dev/null; }
 
 set_token() {  # $1 = value, $2 = ttl ms (default 2000)
-  "$HERDR" pane report-metadata "$TARGET_PANE" --source "$SOURCE" \
+  "$HERDR" workspace report-metadata "$TARGET_WORKSPACE" --source "$SOURCE" \
     --token "voice=$1" --ttl-ms "${2:-2000}" >/dev/null 2>&1
 }
 
@@ -48,9 +48,10 @@ echo $$ > "$LOCKDIR/pid"
 echo recording > "$LOCKDIR/phase"
 
 # ---------- Start recording ----------
-TARGET_PANE="$HERDR_ACTIVE_PANE_ID"
-if [ -z "$TARGET_PANE" ]; then
-  log "error: HERDR_ACTIVE_PANE_ID not set"
+TARGET_PANE="${HERDR_ACTIVE_PANE_ID:-}"
+TARGET_WORKSPACE="${HERDR_ACTIVE_WORKSPACE_ID:-}"
+if [ -z "$TARGET_PANE" ] || [ -z "$TARGET_WORKSPACE" ]; then
+  log "error: HERDR_ACTIVE_PANE_ID or HERDR_ACTIVE_WORKSPACE_ID not set"
   rm -rf "$LOCKDIR"
   exit 1
 fi
@@ -62,7 +63,7 @@ AUDIO_FILE="/tmp/herdr_voice_$$.wav"
 OUT_FILE="/tmp/herdr_voice_$$.txt"
 
 cleanup() {
-  "$HERDR" pane report-metadata "$TARGET_PANE" --source "$SOURCE" \
+  "$HERDR" workspace report-metadata "$TARGET_WORKSPACE" --source "$SOURCE" \
     --clear-token voice >/dev/null 2>&1
   rm -rf "$LOCKDIR"
   rm -f "$AUDIO_FILE" "$OUT_FILE"
@@ -76,7 +77,7 @@ if [ ! -f "$MODEL" ]; then
   exit 1
 fi
 
-log "run $$ recording for pane $TARGET_PANE"
+log "run $$ recording for pane $TARGET_PANE in workspace $TARGET_WORKSPACE"
 
 rec -q -r 16000 -c 1 -b 16 "$AUDIO_FILE" &
 REC_PID=$!
