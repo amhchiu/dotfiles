@@ -53,11 +53,25 @@ return {
     end
   },
   {
+    "mofiqul/vscode.nvim",
+    lazy = false,
+    priority = 1000,
+    config = function()
+      require("vscode").setup({
+        transparent = true,
+        italic_comments = true,
+        disable_nvimtree_bg = true,
+      })
+      vim.cmd.colorscheme("vscode")
+    end
+  },
+  {
     "rockyzhang24/arctic.nvim",
     dependencies = { "rktjmp/lush.nvim" },
     name = "arctic",
     branch = "v2",
     priority = 1000,
+    enabled = false,
     config = function()
       vim.cmd.colorscheme('arctic')
     end
