@@ -33,8 +33,8 @@ return {
       keymap = "<leader>ot", -- Normal-mode toggle; false disables it.
       layout = "float", -- "float", "right", or "bottom".
       position = "bottom-right", -- "center", "top", "bottom", "left", "right", "top-left", "top-right", "bottom-left", "bottom-right"
-      width = 0.8, -- Fraction in (0, 1] or an integer > 1 columns.
-      height = 0.3, -- Fraction in (0, 1] or an integer > 1 rows.
+      width = 0.3, -- Fraction in (0, 1] or an integer > 1 columns.
+      height = 0.9, -- Fraction in (0, 1] or an integer > 1 rows.
       border = "rounded", -- Floating viewer only.
       winblend = 0, -- Floating viewer only.
       auto_open = false, -- Open after a question is sent.
