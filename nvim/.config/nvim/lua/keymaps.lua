@@ -33,6 +33,7 @@ if not vim.g.vscode then
   map('n', '<leader>fg', function() require("fzf-lua").live_grep() end, { silent = true, desc = 'Live grep' })
   map('n', '<leader>fb', function() require("fzf-lua").buffers() end, { silent = true, desc = 'Buffers' })
   map('n', '<leader>fl', function() require("fzf-lua").blines() end, { silent = true, desc = 'Buffer lines' })
+  map('n', '<leader>fc', function() require("fzf-lua").commands() end, { silent = true, desc = 'Commands' })
 
   -- List and fuzzy find diagnostics in the current document (buffer)
   map('n', '<leader>fd', function()

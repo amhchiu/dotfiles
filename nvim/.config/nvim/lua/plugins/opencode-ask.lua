@@ -1,6 +1,6 @@
 return {
   "amhchiu/opencode-ask.nvim",
-  branch = "main",
+  dir = vim.fn.expand("~/projects/nvim-plugins/opencode-ask.nvim"),
   main = "opencode_ask",
   lazy = false,
   opts = {
@@ -32,8 +32,9 @@ return {
     viewer = {
       keymap = "<leader>ot", -- Normal-mode toggle; false disables it.
       layout = "float", -- "float", "right", or "bottom".
-      width = 0.3, -- Fraction in (0, 1] or an integer > 1 columns.
-      height = 0.2, -- Fraction in (0, 1] or an integer > 1 rows.
+      position = "bottom-right", -- "center", "top", "bottom", "left", "right", "top-left", "top-right", "bottom-left", "bottom-right"
+      width = 0.8, -- Fraction in (0, 1] or an integer > 1 columns.
+      height = 0.3, -- Fraction in (0, 1] or an integer > 1 rows.
       border = "rounded", -- Floating viewer only.
       winblend = 0, -- Floating viewer only.
       auto_open = false, -- Open after a question is sent.
