@@ -1,6 +1,9 @@
 -- Load keymaps
 require('keymaps')
 
+-- Load autocmds
+require('config.autocmds')
+
 if vim.g.vscode then
   return
 end
